@@ -197,7 +197,7 @@ def main():
     bird = Bird((300, 200))
     #bomb = Bomb((255, 0, 0), 10)
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]  # 爆弾を5個生成
-    beam = None  # ゲーム初期化時にはビームは存在しない
+    beams = []  # Beamインスタンスを格納するリスト
     score = Score()  # スコア表示インスタンス生成
     exps = []  # Explosionインスタンスを格納するリスト
     clock = pg.time.Clock()
@@ -208,7 +208,7 @@ def main():
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 # スペースキー押下でBeamクラスのインスタンス生成
-                beam = Beam(bird)            
+                beams.append(Beam(bird))          
         screen.blit(bg_img, [0, 0])
 
         for bomb in bombs:
@@ -223,21 +223,24 @@ def main():
                 return
 
         for i, bomb in enumerate(bombs):
-            if beam is not None:
-                if beam.rct.colliderect(bomb.rct):
-                    beam = None
-                    exps.append(Explosion(bomb))  # 爆発エフェクトを追加
-                    bombs[i] = None
-                    bird.change_img(6, screen)
-                    score.score += 1  # スコアを1点加算
-                    pg.display.update()
+            for j, beam in enumerate(beams):
+                if beam is not None:
+                    if beam.rct.colliderect(bomb.rct):
+                        beams[j] = None
+                        exps.append(Explosion(bomb))
+                        bombs[i] = None
+                        bird.change_img(6, screen)
+                        score.score += 1
+                        pg.display.update()
         bombs = [bomb for bomb in bombs if bomb is not None]  # 撃ち落とされていない爆弾だけのリストに更新
+        beams = [beam for beam in beams if beam is not None]
         exps = [exp for exp in exps if exp.life > 0]  # 表示時間が残っている爆発だけ残す
 
         key_lst = pg.key.get_pressed()
-        bird.update(key_lst, screen)
-        if beam is not None:  # ビームが存在していたら
-            beam.update(screen)   
+        bird.update(key_lst, screen) 
+        beams = [beam for beam in beams if check_bound(beam.rct) == (True, True)]  # ← ② 画面内のビームだけ残す
+        for beam in beams:  # 全てのビームを更新
+            beam.update(screen)
         for bomb in bombs:  # 残っている全ての爆弾を更新
             bomb.update(screen)
         for exp in exps:  # 爆発エフェクトを描画
